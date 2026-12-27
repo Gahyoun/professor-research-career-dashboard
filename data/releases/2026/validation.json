@@ -5,12 +5,12 @@
   "professors": 3993,
   "decrypted_names": 3993,
   "encrypted_names_validation": "decrypted",
-  "lead_work_count": 113992,
+  "lead_work_count": 114584,
   "db_counts": {
     "professors": 3993,
     "career_segments": 12489,
-    "yearly_lead_output": 90981,
-    "professor_journal_output": 58101
+    "yearly_lead_output": 91572,
+    "professor_journal_output": 58512
   },
   "sqlite_integrity": "ok",
   "foreign_key_errors": 0,

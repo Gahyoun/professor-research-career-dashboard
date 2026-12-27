@@ -40,7 +40,8 @@ export type Professor = {
 };
 export type Dashboard = {
   meta: { release_year: number; professor_count: number; lead_work_count: number; impact_metric: string; identity_filter_version?: string;
-    latest_roster_term?: string; latest_roster_count?: number };
+    latest_roster_term?: string; latest_roster_count?: number;
+    fall_2026_openalex_patch?: { reviewed_work_counts: Record<string, number | null> } };
   filters: { subjects: string[]; current_institutions: string[]; departments: string[]; phd_institutions: string[]; phd_countries: string[] };
   professors: Professor[];
 };

@@ -66,9 +66,23 @@ test('shipped research_areas.json parses and covers released researchers only', 
     return terms.length && terms.every(t => t === '2026-fall');
   });
   assert.equal(firstObserved.length, 56);
+  const patch = dashboard.meta.fall_2026_openalex_patch;
+  const counts = patch.reviewed_work_counts;
+  assert.deepEqual(new Set(Object.keys(counts)), new Set(firstObserved.map(p => p.id)));
+  assert.equal(Object.values(counts).filter(n => n === null).length, 1);
+  assert.equal(Object.values(counts).reduce((sum, n) => sum + (n ?? 0), 0), 2058);
+  assert.equal(firstObserved.filter(p => p.lead_work_count > 0).length, 52);
+  assert.equal(firstObserved.reduce((sum, p) => sum + p.lead_work_count, 0), 592);
+  const topics = JSON.parse(readFileSync(new URL('../public/data/topics/index.json', import.meta.url), 'utf8'));
+  const papers = new Map(topics.researchers.map(r => [r.id, r.paper_cols.year.length]));
   for (const person of firstObserved) {
-    assert.equal(person.lead_work_count, 0);
-    assert.equal(parsed.profiles.has(person.id), false);
+    const count = counts[person.id];
+    assert.equal(parsed.profiles.has(person.id), count !== null);
+    assert.equal(raw.researchers[person.id]?.n ?? null, count);
+    assert.equal(papers.get(person.id) ?? null, count);
+    assert.ok(person.lead_work_count <= (count ?? 0));
+    assert.equal(person.lead_work_count, person.yearly.reduce((sum, row) => sum + row.total, 0));
+    assert.equal(person.lead_work_count, person.journals.reduce((sum, row) => sum + row.lead_work_count, 0));
     assert.deepEqual(searchResearchers(index, `id:${person.id}`).map(hit => hit.person.id), [person.id]);
   }
   assert.equal(searchResearchers(index, '').length, released.size);

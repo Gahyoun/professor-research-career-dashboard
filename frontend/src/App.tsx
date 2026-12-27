@@ -226,6 +226,7 @@ export default function App() {
   const releaseLabel = roster ? `${roster.label} 명부 반영` : `${dashboard.meta.release_year} 공개 릴리스`;
   const postdocs = selected?.career.filter(row => row.stage === 'postdoc').length || 0;
   const doctoral = selected?.career.find(row => row.stage === 'doctoral');
+  const reviewed = selected && dashboard.meta.fall_2026_openalex_patch?.reviewed_work_counts[selected.id];
   const totalLead = groupFiltered.reduce((sum, p) => sum + p.lead_work_count, 0);
   return (
     <div className={`app ${contrast ? 'high-contrast' : ''}`} style={{ fontSize: `${zoom}%`, '--text-scale': zoom / 100 } as React.CSSProperties}>
@@ -265,7 +266,14 @@ export default function App() {
             <article className="summary-card bachelor-card"><span>학부 출신기관</span><strong>{institutionDisplayName(selected.bachelor_institution)}</strong><small>실제 재학연도 미상 · 하이퍼그래프에서 추정 구간 선택 가능</small></article>
             <article className="summary-card doctoral-card"><span>박사과정 · 학위연도 기준</span><strong>{doctoral ? `${doctoral.start_year}–${doctoral.end_year}` : '연도 미상'}</strong><small>{selected.phd_institution ? institutionDisplayName(selected.phd_institution) : '기관 미상'}</small></article>
             <article className="summary-card"><span>포닥·연구원 기관</span><strong>{postdocs}개 구간</strong><small>동일기관은 학위 이후 논문 증거가 있을 때만 분리</small></article>
-            <article className="summary-card"><span>주저자 논문</span><strong>{selected.yearly.length ? `${selected.lead_work_count.toLocaleString()}편` : '집계 자료 없음'}</strong><small>검증된 1저자 또는 교신저자 논문 기준</small></article>
+            <article className="summary-card">
+              <span>주저자 논문</span>
+              <strong>{reviewed === null ? '미확인' : selected.yearly.length || reviewed !== undefined
+                ? `${selected.lead_work_count.toLocaleString()}편` : '집계 자료 없음'}</strong>
+              <small>{reviewed === null ? '동명이인 구분에 필요한 근거가 부족해 집계를 보류했습니다.'
+                : reviewed !== undefined ? `OpenAlex에서 확인한 ${reviewed.toLocaleString()}편 중 제1저자 또는 교신저자`
+                : '검증된 1저자 또는 교신저자 논문 기준'}</small>
+            </article>
           </> : <>
             <article className="summary-card"><span>그룹 인원</span><strong>{groupFiltered.length.toLocaleString()}명</strong><small>익명 교수 ID 기준</small></article>
             <article className="summary-card"><span>현재기관</span><strong>{new Set(groupFiltered.map(p => canonicalSchool(p.current_institution)).filter(Boolean)).size}개</strong><small>본·분교를 구분한 기관 풀네임</small></article>

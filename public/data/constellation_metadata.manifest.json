@@ -1,6 +1,6 @@
 {
   "release_year": 2026,
-  "public_data_sha256": "cc4254555424e92188c740db0596fa4e87c95567517df7835a5ceef662a5fb53",
+  "public_data_sha256": "303fa8da1485021925248404fc102269efd093c33679d57333f9097d503a25ba",
   "source": "KOAD-filtered 2026 release with reviewed publication and career corrections, extended with the 2026 fall semester roster",
   "identity_filter_version": "KOAD 1.2-positive-work-decision",
   "identity_filter_rule": "same-researcher/work KOAD true_paper and source keep are required before publication-affiliation department inference; unclassified works are excluded",
@@ -53,6 +53,7 @@
     "2026-11-05 manual_career_patch: 1 evidence-backed pre-faculty segments with their career units",
     "2026-11-11 manual_namesake_patch: lead-output fields only",
     "2026-11-11 manual_career_conflict_patch_bulk: lead-output fields only",
-    "2026-12-27 fall roster, observed faculty periods and latest positions. Publication decisions unchanged."
+    "2026-12-27 fall roster, observed faculty periods and latest positions. Publication decisions unchanged.",
+    "2026-12-27 fall_2026_openalex_patch updated lead output only. Career and department evidence unchanged."
   ]
 }

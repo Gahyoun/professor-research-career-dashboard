@@ -122,7 +122,9 @@ test('all shipped presets return validated IDs from the actual public SQLite rel
     // (209 -> 78): 165 -> 164; one chemist's materials-science share falls from 0.400 to 0.397: 220.
     const dashboard = JSON.parse(readFileSync(new URL('../public/data/dashboard.json', import.meta.url), 'utf8'));
     assert.deepEqual(new Set(publicIds), new Set(dashboard.professors.map(p => p.id)));
-    const expectedCounts = [3993, 299, 200, 164, 36, 220];
+    // Reviewed fall newcomers add two statistical/nonlinear physics matches
+    // and five chemistry faculty with at least 40% materials science papers.
+    const expectedCounts = [3993, 299, 200, 164, 38, 225];
     for (const [index, preset] of FLOW_SQL_PRESETS.entries()) {
       const result = runFlowSqlQuery(db, preset.sql, publicIds);
       assert.equal(result.ids.length, expectedCounts[index], preset.label);
