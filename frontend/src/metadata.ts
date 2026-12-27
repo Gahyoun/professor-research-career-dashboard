@@ -1,7 +1,19 @@
 import { canonicalSchool } from './schoolIdentity';
 import type { Dashboard, FacultyAppointment, CurrentPosition } from './types';
+import type { RosterTerm } from './institutionStatistics';
 import { applyInstitutionSuccessions } from './institutionSuccession';
 import { normalizeInstitution } from './constellation/hypergraph';
+
+export type RosterSnapshot = { term: RosterTerm; label: string; count: number };
+
+/** Older annual releases do not identify a specific roster snapshot. */
+export function releaseRoster(meta: Dashboard['meta']): RosterSnapshot | null {
+  const term = meta.latest_roster_term === `${meta.release_year}-fall` ? 'fall'
+    : meta.latest_roster_term === `${meta.release_year}-spring` ? 'spring' : null;
+  const count = meta.latest_roster_count;
+  if (!term || count === undefined || !Number.isInteger(count) || count <= 0 || count > meta.professor_count) return null;
+  return { term, count, label: `${meta.release_year}년 ${term === 'fall' ? '가을학기' : '봄학기'}` };
+}
 
 type UnitMetadata = {
   country: string | null; department: string | null; department_inferred: boolean;

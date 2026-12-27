@@ -59,6 +59,19 @@ test('shipped research_areas.json parses and covers released researchers only', 
   const released = new Set(dashboard.professors.map(p => p.id));
   assert.ok(parsed.profiles.size > 3000);
   for (const id of parsed.profiles.keys()) assert.ok(released.has(id));
+  const index = indexResearchers(dashboard.professors, null, parsed.profiles);
+  const metadata = JSON.parse(readFileSync(new URL('../public/data/constellation_metadata.json', import.meta.url), 'utf8'));
+  const firstObserved = dashboard.professors.filter(person => {
+    const terms = metadata[person.id].faculty_appointments.flatMap(row => row.observed_terms ?? []);
+    return terms.length && terms.every(t => t === '2026-fall');
+  });
+  assert.equal(firstObserved.length, 56);
+  for (const person of firstObserved) {
+    assert.equal(person.lead_work_count, 0);
+    assert.equal(parsed.profiles.has(person.id), false);
+    assert.deepEqual(searchResearchers(index, `id:${person.id}`).map(hit => hit.person.id), [person.id]);
+  }
+  assert.equal(searchResearchers(index, '').length, released.size);
   assert.equal(parsed.releaseYear, dashboard.meta.release_year);
   assert.doesNotMatch(JSON.stringify(raw), /https?:|doi|W\d{6,}|A\d{6,}/i);
 });

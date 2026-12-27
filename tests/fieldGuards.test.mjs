@@ -164,7 +164,7 @@ test('the full release has no cross-field lifetime membership and preserves the 
   // institution between the PhD and the first faculty role) adds 41 postdoc profiles (2175).
   // A manual review adds one researcher's Cornell postdoc (2005-2010, six works): 2176.
   assert.deepEqual({ total: index.ids.length, connected, noEvidence, unmatched, counts }, {
-    total: 3937, connected: 3322, noEvidence: 576, unmatched: 39,
-    counts: { doctoral: [804, 427], postdoc: [2176, 1812], first_faculty: [1, 0], current: [3241, 3240] },
+    total: 3993, connected: 3380, noEvidence: 573, unmatched: 40,
+    counts: { doctoral: [804, 427], postdoc: [2176, 1812], first_faculty: [1, 0], current: [3301, 3299] },
   });
 });

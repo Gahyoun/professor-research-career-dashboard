@@ -88,7 +88,19 @@ class MetadataTests(unittest.TestCase):
         dashboard = json.loads((ROOT.parents[1] / 'public/data/dashboard.json').read_text())
         public = {person['id']: person for person in dashboard['professors']}
         self.assertEqual(set(metadata), set(public))
-        self.assertEqual(len(metadata), 3937)
+        self.assertEqual(len(metadata), 3993)
+        self.assertEqual(len(metadata), dashboard['meta']['professor_count'])
+        observed = [(pid, row['institution']) for pid, person in metadata.items()
+                    for row in person['faculty_appointments']
+                    if dashboard['meta']['latest_roster_term'] in row.get('observed_terms', [])]
+        self.assertEqual(len(observed), len(set(observed)))
+        self.assertEqual(len(observed), 3254)
+        roster = {pid for pid, _ in observed}
+        self.assertEqual(len(roster), dashboard['meta']['latest_roster_count'])
+        for pid in roster:
+            self.assertEqual(metadata[pid]['current_position']['observation_year'], 2026)
+            self.assertTrue(any(c['stage'] == 'faculty' and c['end_period'] == '2026-H2'
+                                for c in public[pid]['career']))
         degree_fields = {
             'phd_country', 'phd_department', 'phd_department_inferred', 'phd_department_evidence',
             'phd_institution_canonical', 'bachelor_institution_canonical',

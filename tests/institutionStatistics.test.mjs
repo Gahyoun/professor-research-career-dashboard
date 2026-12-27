@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { buildInstitutionStatistics, empiricalQuantile } from '../work/test-dist/institutionStatistics.js';
-import { mergeMetadata } from '../work/test-dist/metadata.js';
+import { mergeMetadata, releaseRoster } from '../work/test-dist/metadata.js';
 
 const appointment = (institution, year, extra = {}) => ({ institution, country: 'KR', role: 'faculty',
   start_year: year, end_year: year, evidence_kind: 'semester_roster', evidence_status: 'observed',
@@ -11,6 +11,29 @@ const person = (id, appointments, extra = {}) => ({ id, subject: 'physics', facu
   phd_institution: null, phd_country: null, phd_year: null, career: [], ...extra });
 const build = (people, options = {}) => buildInstitutionStatistics(people, { releaseYear: 2026, ...options });
 const point = (data, label, year) => data.institutions.find(i => i.label === label).years.find(y => y.year === year);
+
+test('release metadata selects the published semester and leaves older releases unlabelled', () => {
+  const meta = {release_year:2026, professor_count:3, latest_roster_count:2, latest_roster_term:'2026-fall'};
+  assert.deepEqual(releaseRoster(meta), {term:'fall', label:'2026년 가을학기', count:2});
+  assert.deepEqual(releaseRoster({...meta, latest_roster_term:'2026-spring'}), {term:'spring', label:'2026년 봄학기', count:2});
+  assert.equal(releaseRoster({release_year:2026}), null);
+  assert.equal(releaseRoster({...meta, latest_roster_term:'2025-fall'}), null);
+  assert.equal(releaseRoster({...meta, latest_roster_count:4}), null);
+});
+
+test('fall comparisons use the previous fall and keep spring-only researchers out of the fall count', () => {
+  const rows = [
+    person('both', [appointment('A',2025,{observed_terms:['2025-fall']}), appointment('A',2026,{observed_terms:['2026-spring','2026-fall']})]),
+    person('changed', [appointment('B',2025,{observed_terms:['2025-fall']}), appointment('A',2026), appointment('C',2026,{observed_terms:['2026-fall']})]),
+    person('spring', [appointment('A',2026)]),
+  ];
+  const fall = build(rows, {term:'fall'}), spring = build(rows, {term:'spring'});
+  assert.equal(fall.coverage.annual.at(-1).people, 2);
+  assert.equal(point(spring,'A',2026).count, 3);
+  assert.equal(point(fall,'A',2026).count, 1);
+  assert.equal(point(fall,'A',2026).movement.retained, 1);
+  assert.deepEqual(point(fall,'C',2026).movement.sources, [{label:'B', count:1, share:1}]);
+});
 
 test('same-semester roster counts exclude inferred careers, official overlays and missing terms without department/country gating', () => {
   const rows = [person('a', [appointment('A', 2024, {country:null}), appointment('A', 2025)], { career:[{institution:'False career',stage:'faculty',start_year:2000,end_year:2026}] }),
@@ -95,21 +118,42 @@ test('origin percentages use all observed people including unknowns, keep degree
   assert.equal(o.q1PhdYear,1992.5);assert.equal(o.q3PhdYear,1997.5);assert.equal(empiricalQuantile([], .5),null);
 });
 
-test('actual release uses 2024–2026 spring snapshots and retains the physics-only 2023 coverage warning', () => {
+test('the release opens on fall 2026, preserves both semester series and warns about physics-only coverage', () => {
   const dashboard=JSON.parse(readFileSync('public/data/dashboard.json','utf8'));
   const metadata=JSON.parse(readFileSync('public/data/constellation_metadata.json','utf8'));
   const people=mergeMetadata(dashboard,metadata).professors;
-  const spring=build(people);assert.deepEqual(spring.coverage.annual.map(y=>[y.year,y.people]),[[2023,699],[2024,3354],[2025,3213],[2026,3241]]);
-  assert.deepEqual(spring.coverage.annual[0].subjects.map(s=>s.label),['physics']);
-  assert.ok(spring.institutions.every(i=>i.years.find(y=>y.year===2024).movement.comparable===false));
-  const movementTotal=(year,field)=>spring.institutions.reduce((sum,i)=>sum+i.years.find(y=>y.year===year).movement[field],0);
-  assert.equal(movementTotal(2025,'movesIn'),50);assert.equal(movementTotal(2026,'movesIn'),19);
-  assert.equal(movementTotal(2026,'movesOut'),19);assert.equal(movementTotal(2026,'mergerIn'),16);assert.equal(movementTotal(2026,'mergerOut'),16);
-  const fall=build(people,{term:'fall'});assert.deepEqual(fall.years,[2023,2024,2025]);
-  assert.equal(fall.coverage.annual.at(-1).people,3234);
-  for(const i of spring.institutions) for(const y of i.years){
-    const m=y.movement;assert.equal(y.origins.total,y.count);assert.equal(y.origins.schools.reduce((n,s)=>n+s.count,0),y.count);
-    if(m.comparable){assert.equal(m.previousCount+m.added-m.removed,y.count);assert.equal(m.added,m.movesIn+m.mergerIn+m.priorUnobserved+m.ambiguousIn);assert.equal(m.removed,m.movesOut+m.mergerOut+m.nextUnobserved+m.ambiguousOut);}
+  const roster = releaseRoster(dashboard.meta);
+  assert.deepEqual(roster, {term:'fall', label:'2026년 가을학기', count:3247});
+  const spring = build(people, {term:'spring'}), fall = build(people, {term:roster.term});
+  assert.equal(fall.coverage.annual.at(-1).people, roster.count);
+  assert.deepEqual(Object.fromEntries(fall.coverage.annual.at(-1).subjects.map(s => [s.label,s.count])), dashboard.meta.latest_roster_by_subject);
+  for (const [data, totals, subjects, moves2025, moves2026, mergers2026] of [
+    [spring, [699,3354,3213,3241], {biology:1223, chemistry:792, mathematics:556, physics:670}, 50, 19, 16],
+    [fall, [686,3319,3234,3247], {biology:1225, chemistry:793, mathematics:562, physics:667}, 42, 16, 15],
+  ]) {
+    assert.deepEqual(data.years, [2023,2024,2025,2026]);
+    assert.deepEqual(data.coverage.annual.map(y => y.people), totals);
+    assert.deepEqual(data.coverage.annual[0].subjects.map(s => s.label), ['physics']);
+    assert.ok(data.institutions.every(i => !i.years.find(y => y.year === 2024).movement.comparable));
+    const latest = data.coverage.annual.at(-1);
+    assert.equal(latest.institutions, 82);
+    assert.deepEqual(Object.fromEntries(latest.subjects.map(s => [s.label,s.count])), subjects);
+    for (const [year, moves, mergers] of [[2025,moves2025,0], [2026,moves2026,mergers2026]]) {
+      const movements = data.institutions.map(i => i.years.find(y => y.year === year).movement);
+      assert.ok(movements.every(m => m.comparable && m.previousYear === year-1));
+      const total = field => movements.reduce((sum, m) => sum + m[field], 0);
+      assert.deepEqual(['movesIn','movesOut','mergerIn','mergerOut'].map(total), [moves,moves,mergers,mergers]);
+    }
+    for (const i of data.institutions) for (const y of i.years) {
+      const m = y.movement;
+      assert.equal(y.origins.total,y.count);
+      assert.equal(y.origins.schools.reduce((n,s) => n+s.count,0),y.count);
+      if (m.comparable) {
+        assert.equal(m.previousCount+m.added-m.removed,y.count);
+        assert.equal(m.added,m.movesIn+m.mergerIn+m.priorUnobserved+m.ambiguousIn);
+        assert.equal(m.removed,m.movesOut+m.mergerOut+m.nextUnobserved+m.ambiguousOut);
+      }
+    }
+    assert.ok(!JSON.stringify(data).includes(people[0].id));
   }
-  assert.ok(!JSON.stringify(spring).includes(people[0].id));
 });

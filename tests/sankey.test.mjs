@@ -357,11 +357,11 @@ test('public release and every available institution filter conserve the selecte
   audit(data);
   const choices = buildInstitutionOptions(rows);
   for (const [filters, subject, expected] of [
-    [{ current: institutionKey('Gyeongsang National University') }, '', [67, 66, 1]],
+    [{ current: institutionKey('Gyeongsang National University') }, '', [66, 65, 1]],
     [{ current: institutionKey('Gyeongsang National University') }, 'physics', [10, 10, 0]],
-    [{ bachelor: institutionKey('KAIST') }, '', [293, 293, 0]],
-    [{ phd: institutionKey('KAIST') }, '', [393, 387, 6]],
-    [{ bachelor: institutionKey('KAIST'), phd: institutionKey('KAIST') }, '', [200, 200, 0]],
+    [{ bachelor: institutionKey('KAIST') }, '', [295, 295, 0]],
+    [{ phd: institutionKey('KAIST') }, '', [400, 393, 7]],
+    [{ bachelor: institutionKey('KAIST'), phd: institutionKey('KAIST') }, '', [201, 201, 0]],
     [{ current: institutionKey('Gyeongsang National University'), bachelor: institutionKey('KAIST'), phd: institutionKey('KAIST') }, 'physics', [3, 3, 0]],
   ]) {
     const selected = buildSankey(rows, { institutions: filters, subject });

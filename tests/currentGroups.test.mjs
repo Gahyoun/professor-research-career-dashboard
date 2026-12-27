@@ -171,5 +171,5 @@ test('the release current population retains all observed subjects including mis
     for (const group of stage.groups) groups.add(group.id);
   }
   assert.deepEqual({ total: index.ids.length, eligible, grouped, unknownCountry, units: units.size, groups: groups.size },
-    { total: 3937, eligible: 3241, grouped: 3240, unknownCountry: 95, units: 232, groups: 231 });
+    { total: 3993, eligible: 3301, grouped: 3299, unknownCountry: 102, units: 233, groups: 231 });
 });

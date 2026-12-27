@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { Professor } from './types';
-import { buildInstitutionStatistics, type CountShare, type InstitutionMovement } from './institutionStatistics';
+import { buildInstitutionStatistics, type CountShare, type InstitutionMovement, type RosterTerm } from './institutionStatistics';
 import './temporal-institutions.css';
 import { institutionDisplayName } from './schoolIdentity';
 
@@ -31,9 +31,11 @@ function MovementDetails({ movement, currentCount, year, termLabel }: { movement
   </>;
 }
 
-export default function TemporalInstitutionsPage({ professors, releaseYear }: { professors: Professor[]; releaseYear: number }) {
+export default function TemporalInstitutionsPage({ professors, releaseYear, initialTerm = 'spring' }: {
+  professors: Professor[]; releaseYear: number; initialTerm?: RosterTerm;
+}) {
   const [subject, setSubject] = useState('');
-  const [term, setTerm] = useState<'spring' | 'fall'>('spring');
+  const [term, setTerm] = useState<RosterTerm>(initialTerm);
   const [year, setYear] = useState<number | null>(null);
   const [institutionId, setInstitutionId] = useState('');
   const globalData = useMemo(() => buildInstitutionStatistics(professors, { releaseYear, term }), [professors, releaseYear, term]);
@@ -60,7 +62,7 @@ export default function TemporalInstitutionsPage({ professors, releaseYear }: { 
     <header className="iw-intro"><p className="iw-kicker">Institutional workforce statistics</p><h1 id="iw-title">기관 인력 통계</h1><p>같은 학기 명부를 비교해 관측 인원, 기관 간 소속 변경과 박사 출신 구성을 살펴봅니다.</p></header>
     <div className="iw-scope-note"><strong>명부에서 실제로 관측된 연구자만 셉니다.</strong><p>이 페이지는 {releaseYear}년 공개 자료에 포함된 연구자들의 학기별 기록을 설명합니다. 과거 기관 전체 인력이나 채용·퇴직 현황이 아니며, 경력 구간에서 빈 학기를 추정해 채우지 않습니다.</p></div>
     <div className="iw-controls" aria-label="통계 조회 조건">
-      <label><span>학기</span><select value={term} onChange={e => { setTerm(e.target.value as 'spring' | 'fall'); setYear(null); }}><option value="spring">봄학기</option><option value="fall">가을학기</option></select></label>
+      <label><span>학기</span><select value={term} onChange={e => { setTerm(e.target.value as RosterTerm); setYear(null); }}><option value="spring">봄학기</option><option value="fall">가을학기</option></select></label>
       <label><span>연도</span><select value={selectedYear} disabled={!availableYears.length} onChange={e => setYear(Number(e.target.value))}>{availableYears.length ? availableYears.map(value => <option key={value} value={value}>{value}년</option>) : <option value={releaseYear}>관측 명부 없음</option>}</select></label>
       <label><span>연구 분야</span><select value={subject} onChange={e => { setSubject(e.target.value); setInstitutionId(''); }}><option value="">전체 분야</option>{Object.entries(subjects).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
       <label className="iw-institution-select"><span>기관 · 국가</span><select value={institution?.id || ''} disabled={!data.institutions.length} onChange={e => setInstitutionId(e.target.value)}>{data.institutions.length ? data.institutions.map(row => <option key={row.id} value={row.id}>{institutionDisplayName(row.label)} · {countryLabel(row.country)}</option>) : <option value="">선택 분야의 관측 기관 없음</option>}</select></label>

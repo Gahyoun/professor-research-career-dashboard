@@ -2,13 +2,13 @@
   "passed": true,
   "release_year": 2026,
   "errors": [],
-  "professors": 3937,
-  "decrypted_names": null,
-  "encrypted_names_validation": "reused_bundle_structure",
+  "professors": 3993,
+  "decrypted_names": 3993,
+  "encrypted_names_validation": "decrypted",
   "lead_work_count": 113992,
   "db_counts": {
-    "professors": 3937,
-    "career_segments": 12400,
+    "professors": 3993,
+    "career_segments": 12489,
     "yearly_lead_output": 90981,
     "professor_journal_output": 58101
   },

@@ -1,4 +1,4 @@
-import { loadDashboard } from './metadata';
+import { loadDashboard, releaseRoster } from './metadata';
 import { canonicalSchool, institutionDisplayName } from './schoolIdentity';
 import { decryptNameMap, type EncryptedNames } from './privacy';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
@@ -86,7 +86,7 @@ function CareerTimeline({ rows }: { rows: Career[] }) {
 }
 
 function ProductivityChart({ data, group }: { data: YearPoint[]; group: boolean }) {
-  if (!data.length || data.every(row => row.total === 0)) return <p className="empty">선택 조건의 주저자 논문이 없습니다.</p>;
+  if (!data.length || data.every(row => row.total === 0)) return <p className="empty">선택한 조건에 해당하는 주저자 논문이 공개 자료에 없습니다.</p>;
   const width = Math.max(860, data.length * 44), height = 290, pad = 42;
   const max = Math.max(...data.map(d => d.total), 1);
   const gridMax = Math.max(4, Math.ceil(max / 4) * 4);
@@ -222,6 +222,8 @@ export default function App() {
   if (loadError) return <main className="load-state" role="alert"><h1>데이터를 열 수 없습니다</h1><p>{loadError}</p></main>;
   if (!dashboard) return <main className="load-state" aria-live="polite"><h1>연구경력 데이터를 준비하고 있습니다.</h1></main>;
 
+  const roster = releaseRoster(dashboard.meta);
+  const releaseLabel = roster ? `${roster.label} 명부 반영` : `${dashboard.meta.release_year} 공개 릴리스`;
   const postdocs = selected?.career.filter(row => row.stage === 'postdoc').length || 0;
   const doctoral = selected?.career.find(row => row.stage === 'doctoral');
   const totalLead = groupFiltered.reduce((sum, p) => sum + p.lead_work_count, 0);
@@ -243,9 +245,9 @@ export default function App() {
       <main id="main" tabIndex={-1} className={`container ${viewMode === 'constellation' || viewMode === 'sankey' || viewMode === 'institutions' || viewMode === 'topics' ? 'atlas-container' : ''}`}>
         {message !== '실명은 암호화되어 있습니다.' && <p className="atlas-auth-message" role="status">{message}</p>}
         <Suspense fallback={<p className="load-state-inline" aria-live="polite">화면을 불러오고 있습니다.</p>}>
-        {viewMode === 'topics' ? <TopicsPage key={topicTitles ? 'unlocked' : 'locked'} professors={dashboard.professors} names={names} titles={topicTitles} releaseYear={dashboard.meta.release_year} onOpenCareer={chooseProfessor}/> : viewMode === 'constellation' ?<Constellation initialSelectedId={graphSelectionId} professors={dashboard.professors} names={names} releaseYear={dashboard.meta.release_year} onSelect={chooseProfessor}/> : viewMode === 'institutions' ? <TemporalInstitutionsPage professors={dashboard.professors} releaseYear={dashboard.meta.release_year}/> : viewMode === 'sankey' ? <SankeyPage key={names ? 'unlocked' : 'locked'} professors={dashboard.professors} names={names} releaseYear={dashboard.meta.release_year} onSelect={chooseProfessor}/> : <>
+        {viewMode === 'topics' ? <TopicsPage key={topicTitles ? 'unlocked' : 'locked'} professors={dashboard.professors} names={names} titles={topicTitles} releaseYear={dashboard.meta.release_year} onOpenCareer={chooseProfessor}/> : viewMode === 'constellation' ? <Constellation latestRoster={roster} initialSelectedId={graphSelectionId} professors={dashboard.professors} names={names} releaseYear={dashboard.meta.release_year} onSelect={chooseProfessor}/> : viewMode === 'institutions' ? <TemporalInstitutionsPage initialTerm={roster?.term} professors={dashboard.professors} releaseYear={dashboard.meta.release_year}/> : viewMode === 'sankey' ? <SankeyPage key={names ? 'unlocked' : 'locked'} professors={dashboard.professors} names={names} releaseYear={dashboard.meta.release_year} onSelect={chooseProfessor}/> : <>
 
-        <section className="title-row"><div><span className="eyebrow">{dashboard.meta.release_year} DATA RELEASE</span><h1>교수 연구경력과 주저자 생산성</h1><p>박사과정부터 기관별 포닥·교수 임용까지의 경력과 필터링된 1저자·교신저자 논문을 확인합니다.</p></div><div className="display-settings"><label htmlFor="zoom">글자 크기</label><select id="zoom" value={zoom} onChange={e => setZoom(Number(e.target.value))}><option value="90">90%</option><option value="100">100%</option><option value="110">110%</option><option value="130">130%</option><option value="150">150%</option></select><label className="contrast"><input type="checkbox" checked={contrast} onChange={e => setContrast(e.target.checked)}/> 선명한 화면</label></div></section>
+        <section className="title-row"><div><span className="eyebrow">{releaseLabel}</span><h1>교수 연구경력과 주저자 생산성</h1><p>박사과정부터 기관별 포닥·교수 임용까지의 경력과 필터링된 1저자·교신저자 논문을 확인합니다.</p></div><div className="display-settings"><label htmlFor="zoom">글자 크기</label><select id="zoom" value={zoom} onChange={e => setZoom(Number(e.target.value))}><option value="90">90%</option><option value="100">100%</option><option value="110">110%</option><option value="130">130%</option><option value="150">150%</option></select><label className="contrast"><input type="checkbox" checked={contrast} onChange={e => setContrast(e.target.checked)}/> 선명한 화면</label></div></section>
 
         <section className="filter-panel" aria-labelledby="filter-title"><div className="panel-heading"><div><span className="step">01</span><h2 id="filter-title">조회 조건</h2></div><button className="reset" type="button" onClick={() => { setFilters(emptyFilters); setSelectedId(''); setGroupPhd(''); setGroupCountry(''); setMinimumImpact(0); setMinimumPapers(0); setMinimumJournals(0); }}>초기화</button></div>
           <div className="filter-grid">
@@ -263,7 +265,7 @@ export default function App() {
             <article className="summary-card bachelor-card"><span>학부 출신기관</span><strong>{institutionDisplayName(selected.bachelor_institution)}</strong><small>실제 재학연도 미상 · 하이퍼그래프에서 추정 구간 선택 가능</small></article>
             <article className="summary-card doctoral-card"><span>박사과정 · 학위연도 기준</span><strong>{doctoral ? `${doctoral.start_year}–${doctoral.end_year}` : '연도 미상'}</strong><small>{selected.phd_institution ? institutionDisplayName(selected.phd_institution) : '기관 미상'}</small></article>
             <article className="summary-card"><span>포닥·연구원 기관</span><strong>{postdocs}개 구간</strong><small>동일기관은 학위 이후 논문 증거가 있을 때만 분리</small></article>
-            <article className="summary-card"><span>주저자 논문</span><strong>{selected.lead_work_count.toLocaleString()}편</strong><small>1저자 또는 교신저자 · 후보 제외</small></article>
+            <article className="summary-card"><span>주저자 논문</span><strong>{selected.yearly.length ? `${selected.lead_work_count.toLocaleString()}편` : '집계 자료 없음'}</strong><small>검증된 1저자 또는 교신저자 논문 기준</small></article>
           </> : <>
             <article className="summary-card"><span>그룹 인원</span><strong>{groupFiltered.length.toLocaleString()}명</strong><small>익명 교수 ID 기준</small></article>
             <article className="summary-card"><span>현재기관</span><strong>{new Set(groupFiltered.map(p => canonicalSchool(p.current_institution)).filter(Boolean)).size}개</strong><small>본·분교를 구분한 기관 풀네임</small></article>
@@ -283,7 +285,7 @@ export default function App() {
         </>}
         </Suspense>
       </main>
-      <footer className="v2-footer"><div className="container"><span className="footer-brand">K–NatSci Research Atlas</span><span>{dashboard.meta.release_year} 공개 릴리스 · 공개 화면에는 익명화·집계된 정보만 포함됩니다.</span><span>논문 메타데이터 OpenAlex (CC0) · 동명이인 판별 {dashboard.meta.identity_filter_version || 'KOAD'}</span></div></footer>
+      <footer className="v2-footer"><div className="container"><span className="footer-brand">K–NatSci Research Atlas</span><span>{releaseLabel} · 공개 화면에는 익명화·집계된 정보만 포함됩니다.</span><span>논문 메타데이터 OpenAlex (CC0) · 동명이인 판별 {dashboard.meta.identity_filter_version || 'KOAD'}</span></div></footer>
     </div>
   );
 }

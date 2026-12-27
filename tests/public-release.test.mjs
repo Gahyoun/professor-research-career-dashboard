@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
@@ -37,11 +38,13 @@ function walk(value, visit, location = '$') {
   }
 }
 
-test('2026 public graph source covers all 3,937 anonymous researchers without sampling', () => {
+test('Fall 2026 public graph source covers all 3,993 anonymous researchers without sampling', () => {
   assert.equal(dashboard.meta.release_year, 2026);
-  assert.equal(dashboard.meta.professor_count, 3937);
-  assert.equal(dashboard.professors.length, 3937);
-  assert.equal(new Set(dashboard.professors.map(person => person.id)).size, 3937);
+  assert.equal(dashboard.meta.professor_count, 3993);
+  assert.equal(dashboard.meta.latest_roster_term, '2026-fall');
+  assert.equal(dashboard.meta.latest_roster_count, 3247);
+  assert.equal(dashboard.professors.length, dashboard.meta.professor_count);
+  assert.equal(new Set(dashboard.professors.map(person => person.id)).size, dashboard.meta.professor_count);
   for (const person of dashboard.professors) {
     assert.ok(/^P-[A-Z2-7]{10}$/.test(person.id), 'Every public researcher ID must use the HMAC-derived anonymous format');
     assertKeys(person, professorFields, 'professor');
@@ -61,8 +64,14 @@ test('public researcher payload excludes name fields, original identifiers and w
   assert.equal(dashboard.meta.names_encrypted, true);
 });
 
-test('existing public release stays unchanged when adding the constellation UI', () => {
+test('the browser receives the archived annual release and its matching roster metadata', async () => {
   assert.deepEqual(dashboard, released);
+  const manifest = await readJSON('public/data/constellation_metadata.manifest.json');
+  assert.equal(manifest.release_year, dashboard.meta.release_year);
+  for (const [file, hash] of [['dashboard', manifest.public_data_sha256], ['constellation_metadata', manifest.metadata_sha256]]) {
+    const bytes = await readFile(path.join(repo, `public/data/${file}.json`));
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), hash);
+  }
 });
 
 test('name bundle remains an authenticated ciphertext envelope, with unchanged strong KDF parameters', () => {
@@ -81,8 +90,8 @@ test('name bundle remains an authenticated ciphertext envelope, with unchanged s
 
 test('public dates retain the estimated-period flag instead of implying verified co-attendance', () => {
   const doctoral = dashboard.professors.flatMap(person => person.career.filter(segment => segment.stage === 'doctoral'));
-  assert.equal(doctoral.length, 3729);
-  assert.equal(dashboard.professors.filter(person => person.phd_year == null).length, 208);
+  assert.equal(doctoral.length, 3755);
+  assert.equal(dashboard.professors.filter(person => person.phd_year == null).length, 238);
   for (const segment of doctoral) {
     assert.equal(segment.is_estimated, true);
     assert.equal(segment.confidence, 'estimated');
@@ -91,7 +100,7 @@ test('public dates retain the estimated-period flag instead of implying verified
   }
 });
 
-test('adding the constellation preserves the existing encrypted name bundle byte-for-byte', async () => {
+test('the browser and archive receive identical encrypted name bundles', async () => {
   const publicBytes = await readFile(path.join(repo, 'public/data/encrypted_names.json'));
   const releaseBytes = await readFile(path.join(repo, 'data/releases/2026/encrypted_names.json'));
   assert.equal(Buffer.compare(publicBytes, releaseBytes), 0);

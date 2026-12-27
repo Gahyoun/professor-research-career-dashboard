@@ -120,7 +120,9 @@ test('all shipped presets return validated IDs from the actual public SQLite rel
     // chemists across 40% materials science (6/15 -> 7/19 out; 7/19 -> 13/26 and 5/13 -> 6/14 in): 221.
     // The career-conflict rule (2026-11-11) removes a namesake's 131 lead works from one physicist
     // (209 -> 78): 165 -> 164; one chemist's materials-science share falls from 0.400 to 0.397: 220.
-    const expectedCounts = [3937, 299, 199, 164, 36, 220];
+    const dashboard = JSON.parse(readFileSync(new URL('../public/data/dashboard.json', import.meta.url), 'utf8'));
+    assert.deepEqual(new Set(publicIds), new Set(dashboard.professors.map(p => p.id)));
+    const expectedCounts = [3993, 299, 200, 164, 36, 220];
     for (const [index, preset] of FLOW_SQL_PRESETS.entries()) {
       const result = runFlowSqlQuery(db, preset.sql, publicIds);
       assert.equal(result.ids.length, expectedCounts[index], preset.label);
@@ -128,6 +130,6 @@ test('all shipped presets return validated IDs from the actual public SQLite rel
     }
     const joined = runFlowSqlQuery(db, "SELECT p.professor_id FROM professors p JOIN yearly_lead_output y USING (professor_id) WHERE p.subject='physics'", publicIds);
     assert.ok(joined.rowCount > joined.ids.length);
-    assert.ok(joined.ids.length > 0 && joined.ids.length <= 846);
+    assert.ok(joined.ids.length > 0 && joined.ids.length <= dashboard.professors.filter(p => p.subject === 'physics').length);
   } finally { db.close(); }
 });

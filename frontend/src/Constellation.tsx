@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Professor } from './types';
+import type { RosterSnapshot } from './metadata';
 import { canonicalSchool, institutionDisplayName } from './schoolIdentity';
 import { type Hypergraph, type HypergraphLayout, type Hyperedge } from './constellation/hypergraph';
 import { createLifetimeIndex, type LifetimeStage } from './constellation/lifetime';
@@ -32,8 +33,8 @@ const edgeDisplayLabel = (edge: Hyperedge) => edge.institution
   ? edge.lifetimeStage ? `${lifetimeStageLabels[edge.lifetimeStage]} · ${lifetimeUnitLabel({ ...edge, institution: edge.institution })}`
     : edge.label.replace(edge.institution, institutionDisplayName(edge.institution)) : edge.label;
 
-export default function Constellation({ professors, names, releaseYear, onSelect, initialSelectedId = '' }: {
-  initialSelectedId?: string; professors: Professor[]; names: Record<string, string> | null; releaseYear: number; onSelect: (id: string) => void;
+export default function Constellation({ professors, names, releaseYear, latestRoster, onSelect, initialSelectedId = '' }: {
+  latestRoster: RosterSnapshot | null; initialSelectedId?: string; professors: Professor[]; names: Record<string, string> | null; releaseYear: number; onSelect: (id: string) => void;
 }) {
   const [subject, setSubject] = useState('');
   const [scope, setScope] = useState<'institution' | 'researcher'>('researcher');
@@ -260,7 +261,7 @@ export default function Constellation({ professors, names, releaseYear, onSelect
   const missingCount = filtered.filter(p => !p.phd_year && !p.career.some(c => c.stage === 'doctoral' && c.start_year !== null && c.end_year !== null)).length;
 
   return <section className="atlas" aria-labelledby="atlas-title">
-    <div className="atlas-heading"><div><div className="atlas-kicker">K–NATSCI ATLAS <span>/ {releaseYear}</span></div><h1 id="atlas-title">경력 하이퍼그래프</h1><p>박사과정·포닥·첫 조교수·현직 단계별로 같은 기관·기간에 겹친 연구자 집합을 표시합니다.</p><span className="atlas-heading-detail">경력 하이퍼그래프 · 단계별 기관·기간과 과거 학과 근거를 함께 비교합니다.</span></div><div className="atlas-count"><span>연구자</span><strong>{professors.length.toLocaleString()}<small>명</small></strong><span>현재 그래프 {filtered.length.toLocaleString()}명</span></div></div>
+    <div className="atlas-heading"><div><div className="atlas-kicker">K–NATSCI ATLAS <span>/ {releaseYear}</span></div><h1 id="atlas-title">경력 하이퍼그래프</h1><p>박사과정·포닥·첫 조교수·현직 단계별로 같은 기관·기간에 겹친 연구자 집합을 표시합니다.</p><span className="atlas-heading-detail">{latestRoster ? `${latestRoster.label} 명부에서 ${latestRoster.count.toLocaleString('ko-KR')}명을 확인했습니다. 누적 인원에는 이전 학기에만 관측된 연구자도 포함됩니다.` : '경력 하이퍼그래프 · 단계별 기관·기간과 과거 학과 근거를 함께 비교합니다.'}</span></div><div className="atlas-count"><span>누적 연구자</span><strong>{professors.length.toLocaleString()}<small>명</small></strong><span>현재 그래프 {filtered.length.toLocaleString()}명</span></div></div>
     <CareerDirectory professors={professors} names={names} summaries={catalog?.summaries || null} progress={catalog?.progress || 0} error={catalog?.error} selectedId={selectedId} onSelect={openResearcher} includeFirstFaculty={includeFirstFaculty}/>
     <div className="atlas-scope">
       <div className="atlas-segment" role="group" aria-label="탐색 범위"><button className={scope === 'institution' ? 'selected' : ''} aria-pressed={scope === 'institution'} onClick={() => recompute(() => { setScope('institution'); pick(''); })}>학교별</button><button className={scope === 'researcher' ? 'selected' : ''} aria-pressed={scope === 'researcher'} onClick={() => { setScope('researcher'); setSelectedEdge(''); if (!selectedId) focusSearch(); }}>연구자별</button></div>

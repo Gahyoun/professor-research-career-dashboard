@@ -1,6 +1,6 @@
 {
   "release_year": 2026,
-  "professor_count": 3937,
+  "professor_count": 3993,
   "lead_work_count": 113992,
   "impact_metric": "OpenAlex source summary_stats.2yr_mean_citedness",
   "lead_definition": "OpenAlex author_position=first OR is_corresponding=true",
@@ -34,7 +34,7 @@
   "same_institution_segment_merge_rule": "same researcher, stage, and institution with at most two missing half-years is coalesced",
   "merged_career_segment_count": 1028,
   "names_encrypted": true,
-  "public_db_bytes": 19505152,
+  "public_db_bytes": 19685376,
   "sqlite_integrity": "ok",
   "foreign_key_errors": 0,
   "plaintext_names_in_public_assets": false,
@@ -79,5 +79,13 @@
     "papers_removed": 1849,
     "lead_works_removed": 602,
     "rule": "career-conflict rule (career_consistency.career_conflict): during a doctoral or faculty segment (more than a year from any boundary) the authorship names only other universities or hospitals (not in the lineage of the career institutions) and shares no coauthor with career-anchored works, or one while the subfield is absent from them"
+  },
+  "latest_roster_term": "2026-fall",
+  "latest_roster_count": 3247,
+  "latest_roster_by_subject": {
+    "biology": 1225,
+    "chemistry": 793,
+    "mathematics": 562,
+    "physics": 667
   }
 }
